@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AaronFest 2026 - Constelación C</title>
+    <style>
+        :root {
+            --bg-dark: #050a15;
+            --neon-white: #ffffff;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            min-height: 100vh; overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.4);
+            box-sizing: border-box;
+            box-shadow: inset 0 0 30px var(--neon-white);
+        }
+
+        .stars-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: radial-gradient(2px 2px at 40px 60px, #fff, rgba(0,0,0,0)),
+                              radial-gradient(1.5px 1.5px at 150px 150px, #fff, rgba(0,0,0,0));
+            background-size: 200px 200px; z-index: -1; opacity: 0.4;
+        }
+
+        #canvas-container {
+            position: relative;
+            width: 320px; height: 400px;
+        }
+
+        canvas {
+            position: absolute; top: 0; left: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .star-point {
+            position: absolute;
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            z-index: 10;
+            box-shadow: 0 0 15px white;
+            transition: transform 0.2s;
+            transform: translate(-50%, -50%); /* Centrado exacto */
+        }
+
+        .star-point:active { transform: translate(-50%, -50%) scale(1.5); }
+
+        /* Gradiente Neón (6 puntos restantes) */
+        .c0 { box-shadow: 0 0 20px #00d4ff; border: 2px solid #00d4ff; } /* Cian */
+        .c1 { box-shadow: 0 0 20px #0047ff; border: 2px solid #0047ff; } /* Azul */
+        .c2 { box-shadow: 0 0 20px #ff3131; border: 2px solid #ff3131; } /* Rojo */
+        /* Punto naranja c3 eliminado */
+        .c3 { box-shadow: 0 0 20px #ff3131; border: 2px solid #ff3131; } /* Rojo (ex c4) */
+        .c4 { box-shadow: 0 0 20px #bc13fe; border: 2px solid #bc13fe; } /* Violeta (ex c5) */
+        .c5 { box-shadow: 0 0 20px #8c00ff; border: 2px solid #8c00ff; } /* Púrpura (ex c6) */
+
+        .header-text { position: absolute; top: 8%; text-align: center; width: 85%; text-shadow: 0 0 10px white; font-size: 0.9rem; letter-spacing: 2px; }
+        .footer-text { position: absolute; bottom: 5%; text-align: center; }
+        #hint-content { display: none; font-size: 0.7rem; color: #8892b0; margin-top: 10px; width: 260px; }
+        
+        #white-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; opacity: 0; z-index: 1000; transition: opacity 2s ease-in-out; pointer-events: none; }
+        .white-flash { opacity: 1 !important; }
+
+        #invite-card {
+            display: none; opacity: 0; text-align: center; background: white; color: black; padding: 40px; width: 70%; max-width: 280px; box-shadow: 0 0 50px white; transform: scale(0.2) rotate(-10deg); transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .show-card { display: block !important; opacity: 1 !important; transform: scale(1) rotate(-2deg) !important; }
+    </style>
+</head>
+<body>
+    <div class="stars-bg"></div>
+    <div id="white-overlay"></div>
+
+    <div class="header-text">
+        "La primera siempre va dos veces.<br>Nunca solo una ni mucho menos tres."
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="constellation-canvas"></canvas>
+        <div class="star-point c0" style="top: 320px; left: 40px;" onclick="tapPoint(0)"></div>  <div class="star-point c1" style="top: 80px; left: 90px;" onclick="tapPoint(1)"></div>   <div class="star-point c2" style="top: 320px; left: 140px;" onclick="tapPoint(2)"></div> <div class="star-point c3" style="top: 320px; left: 180px;" onclick="tapPoint(3)"></div> <div class="star-point c4" style="top: 80px; left: 230px;" onclick="tapPoint(4)"></div>  <div class="star-point c5" style="top: 320px; left: 280px;" onclick="tapPoint(5)"></div> </div>
+
+    <div class="footer-text">
+        <span onclick="toggleHint()" style="cursor:pointer; text-decoration: underline; font-size: 0.8rem; opacity: 0.5;">PISTA</span>
+        <div id="hint-content">Esta es la mas fácil de las tres, no me jodas.</div>
+    </div>
+
+    <div id="invite-card">
+        <img src="../assets/Bday_invitation.png" style="width:100%;" />
+        <p style="margin-top: 20px;">
+            <a href="https://canva.link/xnzf7tq83g5lnzi" target="_blank" style="font-weight: bold; color: black; text-decoration: underline;">Abrir Invitación</a>
+        </p>
+    </div>
+
+    <audio id="bg-music" loop><source src="../assets/space_background.mp3" type="audio/mpeg"></audio>
+    <audio id="sfx-beep"><source src="../assets/beep.mp3" type="audio/mpeg"></audio>
+    <audio id="sfx-boom"><source src="../assets/supernova.mp3" type="audio/mpeg"></audio>
+
+    <script>
+        const canvas = document.getElementById('constellation-canvas');
+        const ctx = canvas.getContext('2d');
+        const bgMusic = document.getElementById('bg-music');
+        const sfxBeep = document.getElementById('sfx-beep');
+        const sfxBoom = document.getElementById('sfx-boom');
+
+        let nextExpected = 0;
+        let pointsCoords = [];
+        let completedPoints = [];
+
+        canvas.width = 320;
+        canvas.height = 400;
+
+        function initCoords() {
+            pointsCoords = [];
+            document.querySelectorAll('.star-point').forEach(el => {
+                pointsCoords.push({
+                    x: el.offsetLeft,
+                    y: el.offsetTop
+                });
+            });
+        }
+
+        window.onload = initCoords;
+
+        document.addEventListener('click', () => {
+            if(bgMusic.paused) bgMusic.play();
+        }, {once: true});
+
+        function tapPoint(index) {
+            if (index === nextExpected) {
+                sfxBeep.currentTime = 0;
+                sfxBeep.play();
+                
+                completedPoints.push(pointsCoords[index]);
+                drawLines();
+                nextExpected++;
+
+                if (nextExpected === 6) setTimeout(checkWin, 600); // 6 puntos ahora
+            } else {
+                nextExpected = 0;
+                completedPoints = [];
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        function drawLines() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (completedPoints.length < 1) return;
+
+            ctx.beginPath();
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+            ctx.lineWidth = 4;
+            ctx.lineCap = "round";
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = "white";
+
+            ctx.moveTo(completedPoints[0].x, completedPoints[0].y);
+            for (let i = 1; i < completedPoints.length; i++) {
+                ctx.lineTo(completedPoints[i].x, completedPoints[i].y);
+            }
+            ctx.stroke();
+
+            // Dibujar travesaños (A media altura)
+            if (nextExpected >= 2) drawBar(pointsCoords[0], pointsCoords[1], pointsCoords[2]);
+            if (nextExpected >= 5) drawBar(pointsCoords[3], pointsCoords[4], pointsCoords[5]); // Puntos ajustados
+        }
+
+        function drawBar(pLeft, pTop, pRight) {
+            const midY = (pLeft.y + pTop.y) / 2 + 20; 
+            const midX1 = pLeft.x + (pTop.x - pLeft.x) * 0.5;
+            const midX2 = pRight.x - (pRight.x - pTop.x) * 0.5;
+
+            ctx.beginPath();
+            ctx.moveTo(midX1, midY);
+            ctx.lineTo(midX2, midY);
+            ctx.stroke();
+        }
+
+        function checkWin() {
+            sfxBoom.play();
+            document.getElementById('white-overlay').classList.add('white-flash');
+            setTimeout(() => {
+                document.getElementById('canvas-container').style.display = 'none';
+                document.getElementById('invite-card').classList.add('show-card');
+                document.getElementById('white-overlay').classList.remove('white-flash');
+            }, 3000);
+        }
+
+        function toggleHint() {
+            const h = document.getElementById('hint-content');
+            h.style.display = (h.style.display === 'block') ? 'none' : 'block';
+        }
+    </script>
+</body>
+</html>

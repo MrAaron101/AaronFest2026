@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AaronFest 2026 - Pulsar B</title>
+    <style>
+        :root {
+            --neon-white: #ffffff;
+            --bg-dark: #050a15;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            min-height: 100vh; overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            border: 2px solid rgba(255,255,255,0.4);
+            box-sizing: border-box;
+            box-shadow: inset 0 0 30px var(--neon-white);
+        }
+
+        .stars {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: radial-gradient(2px 2px at 40px 60px, #fff, rgba(0,0,0,0)),
+                              radial-gradient(2px 2px at 150px 150px, #fff, rgba(0,0,0,0));
+            background-size: 250px 250px; z-index: -1; opacity: 0.6;
+        }
+
+        #pulsar-container {
+            width: 180px; height: 180px;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        #star {
+            width: 45px; height: 45px;
+            background: white; border-radius: 50%;
+            box-shadow: 0 0 20px white;
+            transition: all 0.1s ease;
+            opacity: 0.15;
+        }
+
+        .star-on {
+            opacity: 1 !important;
+            box-shadow: 0 0 50px white, 0 0 90px white !important;
+            transform: scale(1.15);
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 60px);
+            gap: 12px;
+            margin-top: 15px;
+            margin-bottom: 50px;
+        }
+
+        .key {
+            width: 60px; height: 60px;
+            border: 1px solid var(--neon-white);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.6rem; border-radius: 12px;
+            cursor: pointer; background: rgba(255,255,255,0.03);
+            transition: all 0.1s ease;
+            box-shadow: 0 0 5px rgba(255,255,255,0.1);
+        }
+
+        .key:active { 
+            background: white; 
+            color: black; 
+            box-shadow: 0 0 15px white;
+            transform: scale(0.95);
+        }
+
+        /* Estilo especial para el botón de borrar */
+        .key-back {
+            font-size: 1.3rem;
+            border-color: rgba(255,255,255,0.3);
+        }
+
+        #display {
+            font-size: 2.2rem; letter-spacing: 6px;
+            margin-bottom: 10px; height: 45px;
+            text-shadow: 0 0 12px white;
+            color: var(--neon-white);
+        }
+
+        .header-text { position: absolute; top: 8%; text-align: center; width: 80%; text-shadow: 0 0 10px white; font-size: 0.9rem; letter-spacing: 2px; }
+        .footer-text { position: absolute; bottom: 5%; text-align: center; }
+        #hint-content { display: none; font-size: 0.7rem; color: #8892b0; margin-top: 10px; width: 250px; }
+        #white-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; opacity: 0; z-index: 1000; transition: opacity 2s ease-in-out; pointer-events: none; }
+        .white-flash { opacity: 1 !important; }
+
+        #invite-card {
+            display: none; opacity: 0; text-align: center; background: white; color: black; padding: 40px; width: 70%; max-width: 280px; box-shadow: 0 0 50px white; transform: scale(0.2) rotate(-10deg); transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .show-card { display: block !important; opacity: 1 !important; transform: scale(1) rotate(-2deg) !important; }
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+    <div id="white-overlay"></div>
+
+    <div class="header-text">
+        "El firmamento parpadea en pulsos.<br>Casi como si fuera un mensaje."
+    </div>
+
+    <div id="display">------</div>
+
+    <div id="pulsar-container">
+        <div id="star"></div>
+    </div>
+
+    <div class="keypad">
+        <div class="key" onclick="press('1')">1</div><div class="key" onclick="press('2')">2</div><div class="key" onclick="press('3')">3</div>
+        <div class="key" onclick="press('4')">4</div><div class="key" onclick="press('5')">5</div><div class="key" onclick="press('6')">6</div>
+        <div class="key" onclick="press('7')">7</div><div class="key" onclick="press('8')">8</div><div class="key" onclick="press('9')">9</div>
+        <div></div><div class="key" onclick="press('0')">0</div><div class="key key-back" onclick="pressBack()">&#x232B;</div>
+    </div>
+
+    <div class="footer-text">
+        <span onclick="toggleHint()" style="cursor:pointer; text-decoration: underline; font-size: 0.8rem; opacity: 0.5;">PISTA</span>
+        <div id="hint-content">Un lenguaje de puntos cortos y largos. Es un código... ¿no?</div>
+    </div>
+
+    <div id="invite-card">
+        <img src="../assets/Bday_invitation.png" style="width:100%;" />
+        <p style="margin-top: 20px;">
+            <a id="open-invite" href="https://canva.link/xnzf7tq83g5lnzi" target="_blank" rel="noopener" style="font-weight: bold; color: #000000; text-decoration: underline;">Abrir Invitación</a>
+        </p>
+    </div>
+
+    <audio id="bg-music" loop><source src="../assets/space_background.mp3" type="audio/mpeg"></audio>
+    <audio id="sfx-beep"><source src="../assets/beep.mp3" type="audio/mpeg"></audio> <audio id="sfx-boom"><source src="../assets/supernova.mp3" type="audio/mpeg"></audio>
+
+    <script>
+        const code = "020526";
+        let currentInput = "";
+        const star = document.getElementById('star');
+        const bgMusic = document.getElementById('bg-music');
+        const sfxBeep = document.getElementById('sfx-beep'); // Sonido de tecla
+        const sfxBoom = document.getElementById('sfx-boom');
+
+        // Función para iniciar música al primer toque global
+        document.addEventListener('click', function() {
+            if (bgMusic.paused) {
+                bgMusic.play().catch(e => console.log("Audio play blocked"));
+            }
+        }, { once: true });
+
+        // Morse 020526
+        const sequence = [
+            'L','L','L','L','L', 'S', // 0
+            'P','P','L','L','L', 'S', // 2
+            'L','L','L','L','L', 'S', // 0
+            'P','P','P','P','P', 'S', // 5
+            'P','P','L','L','L', 'S', // 2
+            'L','P','P','P','P', 'S'  // 6
+        ];
+        
+        let seqIndex = 0;
+
+        function playPulsar() {
+            if(seqIndex >= sequence.length) seqIndex = 0;
+            let type = sequence[seqIndex];
+            let duration = type === 'L' ? 600 : (type === 'P' ? 180 : 1000); 
+
+            if(type !== 'S') {
+                star.classList.add('star-on');
+                setTimeout(() => {
+                    star.classList.remove('star-on');
+                    seqIndex++;
+                    setTimeout(playPulsar, 250);
+                }, duration);
+            } else {
+                seqIndex++;
+                setTimeout(playPulsar, duration);
+            }
+        }
+
+        function playKeySound() {
+            // Reiniciar sonido si ya se estaba reproduciendo (para clics rápidos)
+            sfxBeep.currentTime = 0;
+            sfxBeep.play().catch(e => console.log("Audio blocked"));
+        }
+
+        function press(num) {
+            playKeySound(); // Reproducir sonido de bip con eco
+            if(currentInput.length < 6) {
+                currentInput += num;
+                updateDisplay();
+                if(currentInput.length === 6) {
+                    setTimeout(checkWin, 400); // Pequeño retraso para ver el último número
+                }
+            }
+        }
+
+        function pressBack() {
+            playKeySound(); // Reproducir sonido de bip con eco
+            if (currentInput.length > 0) {
+                currentInput = currentInput.slice(0, -1); // Borrar el último carácter
+                updateDisplay();
+            }
+        }
+
+        function updateDisplay() {
+            document.getElementById('display').innerText = currentInput.padEnd(6, '-');
+        }
+
+        function checkWin() {
+            if(currentInput === code) {
+                sfxBoom.play();
+                document.getElementById('white-overlay').classList.add('white-flash');
+                setTimeout(() => {
+                    // Ocultar elementos de juego
+                    document.getElementById('pulsar-container').style.display = 'none';
+                    document.querySelector('.keypad').style.display = 'none';
+                    document.getElementById('display').style.display = 'none';
+                    // Mostrar invitación
+                    document.getElementById('invite-card').classList.add('show-card');
+                    document.getElementById('white-overlay').classList.remove('white-flash');
+                }, 3000);
+            } else {
+                alert("FRECUENCIA INCORRECTA");
+                currentInput = ""; // Resetear input
+                updateDisplay();
+            }
+        }
+
+        function toggleHint() {
+            const h = document.getElementById('hint-content');
+            h.style.display = (h.style.display === 'block') ? 'none' : 'block';
+        }
+
+        playPulsar();
+    </script>
+</body>
+</html>

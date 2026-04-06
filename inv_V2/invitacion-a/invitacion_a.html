@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AaronFest 2026 - Órbita A</title>
+    <style>
+        :root {
+            --neon-white: #ffffff;
+            --p1-red: #ff3131;
+            --p2-orange: #ff914d;
+            --p3-blue: #00d4ff;
+            --p4-green: #00ff66;
+            --p5-violet: #bc13fe;
+            --bg-dark: #050a15;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            min-height: 100vh; overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.4);
+            box-sizing: border-box;
+            box-shadow: inset 0 0 30px var(--neon-white);
+        }
+
+        .stars {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: radial-gradient(2px 2px at 40px 60px, #fff, rgba(0,0,0,0)),
+                              radial-gradient(2px 2px at 150px 150px, #fff, rgba(0,0,0,0));
+            background-size: 250px 250px; z-index: -1; opacity: 0.6;
+        }
+
+        /* Textos */
+        .header-text {
+            position: absolute; top: 8%;
+            text-align: center; width: 80%;
+            text-shadow: 0 0 10px white;
+            font-size: 0.9rem; letter-spacing: 2px;
+        }
+
+        .footer-text {
+            position: absolute; bottom: 8%;
+            text-align: center;
+        }
+
+        #hint-content {
+            display: none; font-size: 0.7rem; color: #8892b0; margin-top: 10px;
+        }
+
+        /* Sistema Solar */
+        #universe {
+            position: relative;
+            width: 420px; height: 420px;
+            display: flex; align-items: center; justify-content: center;
+            transition: transform 1.2s ease-in, opacity 0.8s ease-out;
+        }
+
+        .sun {
+            width: 35px; height: 35px;
+            background: white; border-radius: 50%;
+            box-shadow: 0 0 30px white, 0 0 60px white;
+            z-index: 10;
+        }
+
+        .orbit {
+            position: absolute;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none; /* La órbita no recibe clics */
+        }
+
+        .planet {
+            width: 28px; height: 28px; /* Más grande para facilitar el toque */
+            border-radius: 50%;
+            position: absolute; 
+            top: -14px; left: 50%; transform: translateX(-50%);
+            cursor: pointer;
+            box-shadow: 0 0 15px currentColor;
+            pointer-events: auto; /* Solo el planeta recibe clics */
+        }
+
+        /* Órbitas */
+        .o1 { width: 360px; height: 360px; }
+        .o2 { width: 300px; height: 300px; }
+        .o3 { width: 235px; height: 235px; }
+        .o4 { width: 170px; height: 170px; }
+        .o5 { width: 110px; height: 110px; }
+
+        .p1 { background: var(--p1-red); color: var(--p1-red); }
+        .p2 { background: var(--p2-orange); color: var(--p2-orange); }
+        .p3 { background: var(--p3-blue); color: var(--p3-blue); }
+        .p4 { background: var(--p4-green); color: var(--p4-green); }
+        .p5 { background: var(--p5-violet); color: var(--p5-violet); }
+
+        /* Superposición blanca para la transición */
+        #white-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; opacity: 0; z-index: 1000;
+            transition: opacity 2s ease-in-out;
+            pointer-events: none;
+        }
+
+        .white-flash { opacity: 1 !important; }
+
+        /* Invitación Final */
+        #invite-card {
+            display: none; opacity: 0; text-align: center;
+            background: white; color: black; padding: 40px;
+            width: 70%; max-width: 280px;
+            box-shadow: 0 0 50px white;
+            transform: scale(0.2) rotate(-10deg);
+            transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .show-card { display: block !important; opacity: 1 !important; transform: scale(1) rotate(-2deg) !important; }
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+    <div id="white-overlay"></div>
+
+    <div class="header-text">
+        "El caos precede al orden, solo las acciones conscientes pueden lograrlo.<br>Ponlo en equilibrio."
+    </div>
+
+    <div id="universe">
+        <div class="sun"></div>
+        <div class="orbit o1" id="orb1"><div class="planet p1" onclick="rotatePlanet(1)"></div></div>
+        <div class="orbit o2" id="orb2"><div class="planet p2" onclick="rotatePlanet(2)"></div></div>
+        <div class="orbit o3" id="orb3"><div class="planet p3" onclick="rotatePlanet(3)"></div></div>
+        <div class="orbit o4" id="orb4"><div class="planet p4" onclick="rotatePlanet(4)"></div></div>
+        <div class="orbit o5" id="orb5"><div class="planet p5" onclick="rotatePlanet(5)"></div></div>
+    </div>
+
+    <div class="footer-text">
+        <span onclick="toggleHint()" style="cursor:pointer; text-decoration: underline; font-size: 0.8rem; opacity: 0.5;">PISTA</span>
+        <div id="hint-content">La puerta se abre cuando se alinean los planetas.</div>
+    </div>
+
+    <div id="invite-card">
+        <img src="../assets/Bday_invitation.png" style="width:100%;" />
+        <p style="margin-top: 20px;">
+            <a id="open-invite" href="https://canva.link/xnzf7tq83g5lnzi" target="_blank" rel="noopener" style="font-weight: bold; color: #000000; text-decoration: underline;">Abrir Invitación</a>
+        </p>
+    </div>
+
+    <audio id="bg-music" loop><source src="../assets/space_background.mp3" type="audio/mpeg"></audio>
+    <audio id="sfx-ping"><source src="../assets/echo_norte.mp3" type="audio/mpeg"></audio>
+    <audio id="sfx-boom"><source src="../assets/supernova.mp3" type="audio/mpeg"></audio>
+
+    <script>
+        let angles = [30, 90, 150, 210, 270]; // Posiciones iniciales variadas
+        const bgMusic = document.getElementById('bg-music');
+        const sfxPing = document.getElementById('sfx-ping');
+        const sfxBoom = document.getElementById('sfx-boom');
+
+        function updateDisplay() {
+            for(let i=1; i<=5; i++) {
+                document.getElementById(`orb${i}`).style.transform = `rotate(${angles[i-1]}deg)`;
+            }
+        }
+        updateDisplay();
+
+        function rotatePlanet(num) {
+            // Activar música al primer toque (política de navegadores)
+            if (bgMusic.paused) bgMusic.play();
+
+            if(num === 1) { angles[0] += 30; }
+            else if(num === 2) { angles[1] += 30; angles[0] += 30; }
+            else if(num === 3) { angles[2] += 30; angles[1] += 30; }
+            else if(num === 4) { angles[3] += 30; angles[2] += 30; }
+            else if(num === 5) { angles[4] += 90; angles[0] += 30; }
+
+            updateDisplay();
+            
+            // Sonido si el planeta actual queda en el norte
+            if (angles[num-1] % 360 === 0) sfxPing.play();
+
+            checkWin();
+        }
+
+        function checkWin() {
+            const win = angles.every(a => a % 360 === 0);
+            if(win) {
+                sfxBoom.play();
+                
+                // Iluminar en blanco progresivamente (2 segundos)
+                document.getElementById('white-overlay').classList.add('white-flash');
+                
+                // Mantener blanco por 2 segundos, luego mostrar invitación y difuminar
+                setTimeout(() => {
+                    document.getElementById('universe').style.display = 'none';
+                    document.getElementById('invite-card').classList.add('show-card');
+                    document.getElementById('white-overlay').classList.remove('white-flash');
+                }, 3000);
+            }
+        }
+
+        function toggleHint() {
+            const h = document.getElementById('hint-content');
+            h.style.display = (h.style.display === 'block') ? 'none' : 'block';
+        }
+    </script>
+</body>
+</html>
